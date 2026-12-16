@@ -1,0 +1,25 @@
+name: Gallery
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+permissions:
+  contents: write
+concurrency:
+  group: gallery-feed
+  cancel-in-progress: false
+jobs:
+  gallery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 gallery-build.py
+      - name: Save only a verified changed list
+        run: |
+          git add -- gallery-latest.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Refresh gallery photos"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
